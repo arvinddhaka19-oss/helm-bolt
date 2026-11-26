@@ -1,13 +1,13 @@
 {
   "projectId": "71469204",
   "functions": {
-    "ai-parse-intent": {
-      "hasChanged": false,
-      "hash": "e07ecc8f0c3716db0162211d6ad15a6ca1a5c7c889a9b6d27ddca939192c6515"
-    },
     "ai-chat": {
       "hasChanged": true,
       "hash": "34a5edaa17188e740b8fb56b9a4921c44f3b08b2adbbb4bd6d58b3b67fdca524"
+    },
+    "ai-parse-intent": {
+      "hasChanged": false,
+      "hash": "e07ecc8f0c3716db0162211d6ad15a6ca1a5c7c889a9b6d27ddca939192c6515"
     }
   }
 }

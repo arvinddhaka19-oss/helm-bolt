@@ -157,6 +157,31 @@ export function useHelmData() {
     }
   }, [])
 
+  // Auto-create an alert when a metric reading is critical and no recent alert
+  // for the same metric exists (12h window), so the user is nudged without spam.
+  const maybeAutoAlert = useCallback(async (update: { module: string; label: string; value: string }) => {
+    if (update.module !== "ATLAS") return
+    const { data: recent } = await supabase
+      .from("alerts")
+      .select("id, created_at")
+      .ilike("title", `%${update.label}%`)
+      .gte("created_at", new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString())
+      .limit(1)
+    if (recent && recent.length > 0) return
+
+    const { error: alertError } = await supabase.from("alerts").insert({
+      title: `${update.label} critical`,
+      description: `${update.label} logged at ${update.value} — in the critical range. Consider a recovery action.`,
+      severity: "critical",
+      time: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+    })
+    if (alertError) {
+      setError(alertError.message)
+      return
+    }
+    void addActivityEntry("HELM", `Auto-alert raised: ${update.label} critical (${update.value})`)
+  }, [addActivityEntry])
+
   const processVoiceIntent = useCallback(
     async (intent: ParsedIntent & { model?: string }): Promise<{ tasksCreated: number; metricsUpdated: number }> => {
       let tasksCreated = 0
@@ -217,6 +242,9 @@ export function useHelmData() {
               setError(insertError.message)
             }
           })
+        if (update.status === "critical") {
+          void maybeAutoAlert(update)
+        }
         void addActivityEntry(update.module as ActivityEntry["source"], `Updated ${update.label} → ${update.value}`)
 
         if (update.module === "ATLAS") {
@@ -250,7 +278,7 @@ export function useHelmData() {
 
       return { tasksCreated, metricsUpdated }
     },
-    [addActivityEntry]
+    [addActivityEntry, maybeAutoAlert]
   )
 
   return {

@@ -10,6 +10,7 @@ import { KairosPanel } from "@/components/kairos-panel"
 import { AlertTicker } from "@/components/alert-ticker"
 import { ActivityFeed } from "@/components/activity-feed"
 import { CommandOverview } from "@/components/command-overview"
+import { InsightsCard } from "@/components/insights-card"
 import { IntegrationsPage } from "@/components/integrations-page"
 import { ChatPanel } from "@/components/chat-panel"
 import { CommandPalette } from "@/components/command-palette"
@@ -137,13 +138,20 @@ export function App() {
 
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 md:px-6 md:py-6">
         {view === "overview" && (
-          <CommandOverview
-            atlasMetrics={atlasMetrics}
-            metisMetrics={metisMetrics}
-            tasks={tasks}
-            alerts={alerts}
-            activityLog={activityLog}
-          />
+          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[1.2fr_0.8fr] lg:overflow-hidden">
+            <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
+              <CommandOverview
+                atlasMetrics={atlasMetrics}
+                metisMetrics={metisMetrics}
+                tasks={tasks}
+                alerts={alerts}
+                activityLog={activityLog}
+              />
+            </div>
+            <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
+              <InsightsCard />
+            </div>
+          </div>
         )}
 
         {view === "chat" && (
