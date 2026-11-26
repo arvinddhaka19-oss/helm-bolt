@@ -1,2 +1,5 @@
 [functions.ai-parse-intent]
 verify_jwt = true
+
+[functions.ai-chat]
+verify_jwt = true

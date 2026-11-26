@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Activity, LayoutDashboard, Menu, PanelsTopLeft, PlugZap, X } from "lucide-react"
+import { Activity, LayoutDashboard, Menu, MessageSquare, PanelsTopLeft, PlugZap, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -11,10 +11,12 @@ import { AlertTicker } from "@/components/alert-ticker"
 import { ActivityFeed } from "@/components/activity-feed"
 import { CommandOverview } from "@/components/command-overview"
 import { IntegrationsPage } from "@/components/integrations-page"
+import { ChatPanel } from "@/components/chat-panel"
+import { CommandPalette } from "@/components/command-palette"
 import { useHelmData } from "@/hooks/use-helm-data"
 import type { ParsedIntent } from "@/types"
 
-type AppView = "overview" | "modules" | "activity" | "integrations"
+type AppView = "overview" | "modules" | "chat" | "activity" | "integrations"
 
 function formatTime(date: Date): string {
   return date.toLocaleTimeString("en-GB", {
@@ -37,6 +39,16 @@ export function App() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [view, setView] = useState<AppView>("modules")
   const [currentTime, setCurrentTime] = useState(() => formatTime(new Date()))
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  useEffect(() => {
+    const onNavigate = (e: Event) => {
+      const detail = (e as CustomEvent<AppView>).detail
+      if (detail) setView(detail)
+    }
+    window.addEventListener("helm-navigate", onNavigate)
+    return () => window.removeEventListener("helm-navigate", onNavigate)
+  }, [])
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -77,6 +89,15 @@ export function App() {
             {currentTime}
           </span>
           <span className="inline-block size-2 rounded-full bg-[#00FF66] shadow-[0_0_8px_#00FF66]" />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setPaletteOpen(true)}
+            className="hidden gap-2 border-[#0A1C14] bg-[#0A1C14] text-xs text-[#F8FAFC]/50 hover:bg-[#040D0A] hover:text-[#F8FAFC] sm:flex"
+          >
+            Search
+            <kbd className="rounded bg-[#040D0A] px-1.5 py-0.5 font-mono text-[10px] text-[#F8FAFC]/40">⌘K</kbd>
+          </Button>
         </div>
       </header>
 
@@ -96,6 +117,7 @@ export function App() {
       <nav className="flex items-center gap-1 overflow-x-auto border-b border-[#0A1C14] px-4 py-2 md:px-6" aria-label="Primary views">
         {([
           ["modules", "Modules", PanelsTopLeft],
+          ["chat", "AI Chat", MessageSquare],
           ["overview", "Overview", LayoutDashboard],
           ["activity", "Activity", Activity],
           ["integrations", "Integrations", PlugZap],
@@ -116,6 +138,16 @@ export function App() {
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 md:px-6 md:py-6">
         {view === "overview" && (
           <CommandOverview
+            atlasMetrics={atlasMetrics}
+            metisMetrics={metisMetrics}
+            tasks={tasks}
+            alerts={alerts}
+            activityLog={activityLog}
+          />
+        )}
+
+        {view === "chat" && (
+          <ChatPanel
             atlasMetrics={atlasMetrics}
             metisMetrics={metisMetrics}
             tasks={tasks}
@@ -153,6 +185,14 @@ export function App() {
         )}
       </main>
 
+      {/* Command palette (Cmd+K) */}
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onToggleTask={toggleTask}
+        tasks={tasks}
+      />
+
       {/* Alert ticker (desktop floating) */}
       <AlertTicker alerts={alerts} maxVisible={2} />
 
@@ -176,6 +216,7 @@ export function App() {
           <div className="flex flex-col gap-1">
             {([
               ["modules", "Modules", PanelsTopLeft],
+              ["chat", "AI Chat", MessageSquare],
               ["overview", "Overview", LayoutDashboard],
               ["activity", "Activity", Activity],
               ["integrations", "Integrations", PlugZap],

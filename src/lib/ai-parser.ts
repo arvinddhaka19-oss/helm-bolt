@@ -46,6 +46,8 @@ async function findConnectionWithKey(): Promise<{ provider: string; apiKey: stri
   return null
 }
 
+export { findConnectionWithKey }
+
 export async function parseIntentWithAI(transcript: string): Promise<ParsedIntent & { model?: string }> {
   const connection = await findConnectionWithKey()
   if (!connection) {

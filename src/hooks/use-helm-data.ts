@@ -73,6 +73,52 @@ export function useHelmData() {
     loadAll()
   }, [loadAll])
 
+  useEffect(() => {
+    const channel = supabase
+      .channel("helm-realtime")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "tasks" }, (payload) => {
+        const row = payload.new as Task
+        setTasks((prev) => (prev.some((t) => t.id === row.id) ? prev : [...prev, row]))
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tasks" }, (payload) => {
+        const row = payload.new as Task
+        setTasks((prev) => prev.map((t) => (t.id === row.id ? { ...t, completed: row.completed } : t)))
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "metrics" }, (payload) => {
+        const row = payload.new as MetricReading
+        if (row.module === "ATLAS") {
+          setAtlasMetrics((prev) => {
+            const idx = prev.findIndex((m) => m.label === row.label)
+            const next = { label: row.label, value: row.value, status: row.status, percent: row.percent ?? undefined }
+            if (idx === -1) return [...prev, next]
+            const copy = [...prev]
+            copy[idx] = next
+            return copy
+          })
+        } else {
+          setMetisMetrics((prev) => {
+            const idx = prev.findIndex((m) => m.label === row.label)
+            const next = { label: row.label, value: row.value, status: row.status }
+            if (idx === -1) return [...prev, next]
+            const copy = [...prev]
+            copy[idx] = next
+            return copy
+          })
+        }
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "activity_log" }, (payload) => {
+        const row = payload.new as ActivityEntry
+        setActivityLog((prev) =>
+          prev.some((a) => a.id === row.id) ? prev : [...prev.slice(-49), row]
+        )
+      })
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [])
+
   const toggleTask = useCallback(
     async (id: string) => {
       setTasks((prev) =>
