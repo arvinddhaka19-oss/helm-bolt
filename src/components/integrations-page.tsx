@@ -604,6 +604,11 @@ export function IntegrationsPage() {
             <p className="text-xs leading-5 text-[#F8FAFC]/35">
               The key is held in browser memory for this session and is never stored in the database.
             </p>
+            {error && (
+              <p className="rounded-md border border-[#C8102E]/30 bg-[#C8102E]/10 px-3 py-2 text-xs leading-5 text-[#F8FAFC]/80">
+                {error} If this keeps happening, the app may not be reaching its database — check the connection in the Supabase panel.
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setApiKeyDialog(null)} className="text-[#F8FAFC]/60">

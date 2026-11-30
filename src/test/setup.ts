@@ -130,7 +130,6 @@ function makeQuery(name: string) {
       ? { data: null, error: null }
       : { data: rows, error: null }
     setTimeout(() => resolve(result), 0)
-    return Promise.resolve(result)
   }
 
   return builder

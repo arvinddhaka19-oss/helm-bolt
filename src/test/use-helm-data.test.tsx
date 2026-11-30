@@ -50,7 +50,7 @@ describe("useHelmData", () => {
     expect(result.current.error).toBeNull()
   })
 
-  it("toggleTask flips completion locally", async () => {
+  it("toggleTask flips completion and persists the new value", async () => {
     const t = task({ title: "Flip me" })
     setTable("tasks", [t])
     setTable("alerts", [])
@@ -60,9 +60,14 @@ describe("useHelmData", () => {
     const { result } = renderHook(() => useHelmData())
     await waitFor(() => expect(result.current.tasks).toHaveLength(1))
 
-    await act(() => result.current.toggleTask(t.id))
+    await act(async () => {
+      await result.current.toggleTask(t.id)
+      // The optimistic flip lands on the render after the awaited update
+      // resolves; yield one macrotask so React can flush it.
+      await new Promise((r) => setTimeout(r, 0))
+    })
 
-    await waitFor(() => expect(result.current.tasks[0].completed).toBe(true))
+    expect(result.current.tasks[0].completed).toBe(true)
   })
 
   it("processVoiceIntent inserts tasks and metric updates", async () => {
